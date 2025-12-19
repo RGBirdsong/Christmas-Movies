@@ -1,0 +1,151 @@
+CREATE DATABASE IF NOT EXISTS christmas_movies_db;
+ DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_0900_ai_ci;
+USE christmas_movies_db;
+
+-- Producer: one-to-many with Program
+CREATE TABLE producer (
+  producer_id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  company VARCHAR(255),
+  country VARCHAR(100)
+);
+
+-- Director: many-to-many with Program
+CREATE TABLE director (
+  director_id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  dob DATE NULL
+);
+
+-- Actor: many-to-many with Program
+CREATE TABLE actor (
+  actor_id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  dob DATE NULL
+);
+
+-- Streaming platform: many-to-many with Program
+CREATE TABLE streaming_platform (
+  platform_id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL UNIQUE,
+  url VARCHAR(255)
+);
+
+-- Program: core entity
+CREATE TABLE program (
+  program_id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  yr_released YEAR NOT NULL,
+  runtime INT NOT NULL, -- minutes
+  producer_id INT NOT NULL,
+  format ENUM('live-action','stop-motion','animation','hybrid') NOT NULL,
+  program_rating ENUM('G','PG','PG-13','R','TV-Y','TV-Y7','TV-PG','TV-14','TV-MA') NOT NULL,
+  rating DECIMAL(3,1), -- your internal rating or imported score
+  img_url VARCHAR(500),
+  description TEXT,
+  CONSTRAINT fk_program_producer
+    FOREIGN KEY (producer_id) REFERENCES producer(producer_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX (title),
+  INDEX (yr_released),
+  INDEX (program_rating)
+);
+
+-- Program ↔ Director
+CREATE TABLE program_director (
+  program_id INT NOT NULL,
+  director_id INT NOT NULL,
+  PRIMARY KEY (program_id, director_id),
+  FOREIGN KEY (program_id) REFERENCES program(program_id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  FOREIGN KEY (director_id) REFERENCES director(director_id)
+    ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Program ↔ Actor
+CREATE TABLE program_actor (
+  program_id INT NOT NULL,
+  actor_id INT NOT NULL,
+  role_name VARCHAR(255), -- optional
+  PRIMARY KEY (program_id, actor_id),
+  FOREIGN KEY (program_id) REFERENCES program(program_id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  FOREIGN KEY (actor_id) REFERENCES actor(actor_id)
+    ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Program ↔ Streaming platform
+CREATE TABLE program_platform (
+  program_id INT NOT NULL,
+  platform_id INT NOT NULL,
+  PRIMARY KEY (program_id, platform_id),
+  FOREIGN KEY (program_id) REFERENCES program(program_id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  FOREIGN KEY (platform_id) REFERENCES streaming_platform(platform_id)
+    ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Producers
+INSERT INTO producer (name, company, country) VALUES
+('Chris Columbus', '1492 Pictures', 'USA'),
+('John Hughes', 'Hughes Entertainment', 'USA'),
+('Rankin/Bass', 'Rankin/Bass Productions', 'USA'),
+('Netflix Originals', 'Netflix', 'USA'),
+('Hallmark Media', 'Hallmark', 'USA');
+
+-- Directors
+INSERT INTO director (name, dob) VALUES
+('Chris Columbus', '1958-09-10'),
+('Jon Favreau', '1966-10-19'),
+('Bob Clark', '1939-08-05'),
+('Arthur Rankin Jr.', '1924-07-19'),
+('Jules Bass', '1935-09-16');
+
+-- Actors
+INSERT INTO actor (name, dob) VALUES
+('Macaulay Culkin', '1980-08-26'),
+('Will Ferrell', '1967-07-16'),
+('Zooey Deschanel', '1980-01-17'),
+('Peter Billingsley', '1971-04-16'),
+('Burl Ives', '1909-06-14');
+
+-- Streaming platforms
+INSERT INTO streaming_platform (name, url) VALUES
+('Netflix', 'https://netflix.com'),
+('Disney+', 'https://disneyplus.com'),
+('Max', 'https://max.com'),
+('Prime Video', 'https://primevideo.com'),
+('Peacock', 'https://peacocktv.com');
+
+-- Programs (add 20+ more entries to reach ≥25)
+INSERT INTO program (title, yr_released, runtime, producer_id, format, program_rating, rating, img_url, description) VALUES
+('Home Alone', 1990, 103, 2, 'live-action', 'PG', 8.0, 'https://tse1.explicit.bing.net/th/id/OIP.PdDy1jtrEPIJd2y-KBNAnQHaLH?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3', 'A boy defends his home during Christmas.'),
+('Elf', 2003, 97, 4, 'live-action', 'PG', 7.5, 'https://tse3.mm.bing.net/th/id/OIP.9Sedk3vO0Y69v8OPJAvWOQHaLH?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3', 'A human raised by elves searches for his father.'),
+('A Christmas Story', 1983, 94, 1, 'live-action', 'PG', 7.7, 'https://tse2.mm.bing.net/th/id/OIP.st0lzBS9h8_7Lux5ciz6hAHaLH?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3', 'Ralphie wants a Red Ryder BB gun.'),
+('Rudolph the Red-Nosed Reindeer', 1964, 52, 3, 'stop-motion', 'TV-Y', 8.1, 'https://tse1.mm.bing.net/th/id/OIP.SIam7mPgUMEE4-uNJtL61gHaLH?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3', 'Classic stop-motion special.'),
+('The Santa Clause', 1994, 97, 1, 'live-action', 'PG', 6.9, 'https://image.tmdb.org/t/p/w500/2yqaR8HJUQowx8agxEjWVmyBIqo.jpg', 'A man becomes Santa after an accident.');
+
+-- Link directors
+INSERT INTO program_director (program_id, director_id) VALUES
+(1, 1), -- Home Alone -> Chris Columbus
+(2, 2), -- Elf -> Jon Favreau
+(3, 3), -- A Christmas Story -> Bob Clark
+(4, 4), (4, 5), -- Rudolph -> Rankin & Bass
+(5, 1);
+
+-- Link actors
+INSERT INTO program_actor (program_id, actor_id, role_name) VALUES
+(1, 1, 'Kevin McCallister'),
+(2, 2, 'Buddy'), (2, 3, 'Jovie'),
+(3, 4, 'Ralphie'),
+(4, 5, 'Narrator');
+
+-- Link platforms
+INSERT INTO program_platform (program_id, platform_id) VALUES
+(1, 5),
+(2, 1),
+(3, 4),
+(4, 2),
+(5, 2);
+
